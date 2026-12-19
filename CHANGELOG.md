@@ -9,6 +9,29 @@ All notable changes to QualiLens. Release tags are semantic versions; each
 release also carries a build stamp (`build YYYY.MM.DD-HHMM`) that the in-app
 update check compares against your installation.
 
+## 1.13.1 — 2026-12-19
+
+- `gemini-4-carbon` replaces `gemini-4-argon` in the Google list, marked
+  paid tier only, at the same price ($4.00 and $20.00 per million tokens).
+  Google deprecated Argon on 1 December 2026. Since 15 December it answers
+  Argon with Carbon for projects that had used it, and refuses it to
+  projects that had not. A QualiLens project set to Argon keeps running
+  where Google still accepts it, and its report names the model that
+  answered.
+- The cost estimate prices `gemini-3.6-flash` and `gemini-3.8-flash` at
+  Google's rate from 1 January 2027: $1.50 and $7.50 per million tokens.
+  Google charges half until 31 December 2026, so an estimate made before
+  then is high.
+- Mistral now answers `mistral-large-latest` with Large 4. A project set to
+  that alias keeps running, and the cost estimate prices it as Large 4
+  ($0.70 and $2.10). Versions before 1.10.2 cannot read Large 4's answers,
+  so a project on that alias fails there until QualiLens is updated.
+- Updated react-router to 7.18.8, which fixes a flaw published since the
+  last release; react-router matches the address in the address bar to a
+  screen, and an address written to exploit the flaw could freeze the tab.
+- Internal: the interface is built with vite 8.3.7, and the browser test of
+  the update runs with the app's content policy on.
+
 ## 1.13.0 — 2026-11-16
 
 - QualiLens has a Quit link. It is at the right end of the bar at the top,

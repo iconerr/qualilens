@@ -148,7 +148,18 @@ with sync_playwright() as p:
     check("Missing or stale session token" not in page.content(),
           "no token error while the browser is not yet signed in to server B")
     launch_tab = run_sh_opens_launch_page()
-    page.wait_for_function(f"document.querySelector('meta[name=ql-build]')?.content === '{NEW}'", timeout=20000)
+    # polled from here, not with wait_for_function: that helper evaluates its
+    # string inside the page with eval, which the interface's content policy
+    # (script-src 'self', from 1.12.1) refuses. page.evaluate is not eval.
+    for _ in range(80):
+        try:
+            if page.evaluate("document.querySelector('meta[name=ql-build]')?.content") == NEW:
+                break
+        except Exception:  # noqa: BLE001 — the page is reloading
+            pass
+        time.sleep(0.25)
+    else:
+        raise SystemExit("the page did not follow the new build within 20 s")
     check(True, "page followed the new build without a click once the launch tab loaded")
     page.wait_for_selector(SETTINGS, timeout=15000)
     check("Missing or stale session token" not in page.content(), "no token error after the reconnect")

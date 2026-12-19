@@ -1322,9 +1322,12 @@ def test_mistral_reasoning_answers_are_read_and_given_headroom(monkeypatch):
 
 def test_google_prices_follow_the_model_the_project_uses():
     cat = llm.catalog()
-    assert llm.price_for("google", "gemini-3.6-flash", cat) == (0.75, 3.75)
+    assert llm.price_for("google", "gemini-3.6-flash", cat) == (1.5, 7.5)   # from 2027-01-01; half until then
+    assert llm.price_for("google", "gemini-3.8-flash", cat) == (1.5, 7.5)
     assert llm.price_for("google", "models/gemini-3.1-pro-preview", cat) == (2.0, 12.0)
-    assert llm.price_for("google", "gemini-4-argon", cat) == (4.0, 20.0)   # from 2026-12-01; half until then
+    assert llm.price_for("google", "gemini-4-carbon", cat) == (4.0, 20.0)
+    # unlisted since 2026-12-19; Google answers it with carbon at carbon's rate
+    assert llm.price_for("google", "gemini-4-argon", cat) == (4.0, 20.0)
     # unlisted, but a project that still uses 2.5 is priced as 2.5
     assert llm.price_for("google", "gemini-2.5-pro", cat) == (1.25, 10.0)
     assert llm.price_key("google", " models/gemini-2.5-flash ") == "gemini-2.5-flash"
@@ -1332,12 +1335,15 @@ def test_google_prices_follow_the_model_the_project_uses():
 
 
 # deprecated by the provider, even where calls still work (Google redirects
-# gemini-3.7-flash to 3.8-flash; OpenAI serves gpt-5 until 2026-12-11,
-# gpt-4.1 and gpt-4o until 2027-01-14, and gpt-5.1 until 2027-04-01;
-# Mistral serves Large 3 and Medium 3.5, deprecated 2026-10-31, until
-# 2027-04-30, and on 2026-11-04 its -latest aliases still named them); the
-# catalog never offers them
-DEPRECATED = {"google": {"gemini-3.7-flash"},
+# gemini-3.7-flash to 3.8-flash and, since 2026-12-15, gemini-4-argon to
+# gemini-4-carbon, refusing argon to projects new to it; OpenAI shut gpt-5
+# down on 2026-12-11 and serves gpt-4.1 and gpt-4o until 2027-01-14 and
+# gpt-5.1 until 2027-04-01; Mistral serves Large 3 and Medium 3.5,
+# deprecated 2026-10-31, until 2027-04-30). The catalog never offers them.
+# mistral-medium-latest still names Medium 3.5; mistral-large-latest was
+# moved to Large 4 by 2026-12-17 and stays unlisted because the catalog
+# names the model, not an alias Mistral moves without notice
+DEPRECATED = {"google": {"gemini-3.7-flash", "gemini-4-argon"},
               "openai": {"gpt-5", "gpt-5.1", "gpt-4.1", "gpt-4o"},
               "mistral": {"mistral-large-latest", "mistral-medium-latest"}}
 
@@ -1365,9 +1371,10 @@ def test_anthropic_and_mistral_prices_follow_the_model_the_project_uses():
     model carries its own price (one flat rate had priced Sonnet 5 and Haiku
     4.5 at Sonnet 4.6's rate); the older three stay priced for the projects
     that use them. Since 2026-11-04 Mistral's default is Large 4 at Mistral's
-    price, Small 4 its own, and the two -latest aliases that still name the
-    deprecated Large 3 and Medium 3.5 are unlisted but priced. The
-    compiled-in fallback agrees with models.json."""
+    price, Small 4 its own, and the two -latest aliases are unlisted but
+    priced: mistral-large-latest as Large 4, which it has named since
+    December 2026, and mistral-medium-latest as the deprecated Medium 3.5.
+    The compiled-in fallback agrees with models.json."""
     fallback = {pid: {"pricing_by_model": {}, "paid_only": [], **fb}
                 for pid, fb in llm._FALLBACK_CATALOG.items()}
     for cat in (llm.catalog(), fallback):
@@ -1382,7 +1389,7 @@ def test_anthropic_and_mistral_prices_follow_the_model_the_project_uses():
         assert cat["mistral"]["models"] == ["mistral-large-4", "mistral-small-latest"]
         assert llm.price_for("mistral", "mistral-large-4", cat) == (0.7, 2.1)
         assert llm.price_for("mistral", "mistral-small-latest", cat) == (0.15, 0.6)
-        assert llm.price_for("mistral", "mistral-large-latest", cat) == (0.5, 1.5)   # unlisted
+        assert llm.price_for("mistral", "mistral-large-latest", cat) == (0.7, 2.1)   # unlisted
         assert llm.price_for("mistral", "mistral-medium-latest", cat) == (1.5, 7.5)  # unlisted
         assert "gpt-6-luna" in cat["openai"]["models"]
 
@@ -1390,7 +1397,7 @@ def test_anthropic_and_mistral_prices_follow_the_model_the_project_uses():
 def test_paid_only_models_reach_the_wizard(tmp_path, monkeypatch):
     meta = client.get('/api/meta').json()
     google = next(p for p in meta["providers"] if p["id"] == "google")
-    assert google["paid_only"] == ["gemini-3.1-pro-preview", "gemini-4-argon"]
+    assert google["paid_only"] == ["gemini-3.1-pro-preview", "gemini-4-carbon"]
     assert all(p["paid_only"] == [] for p in meta["providers"] if p["id"] != "google")
     # a malformed entry is ignored, never fatal
     edited = tmp_path / "models.json"
@@ -1400,7 +1407,7 @@ def test_paid_only_models_reach_the_wizard(tmp_path, monkeypatch):
     # and the compiled-in fallback carries the same list and prices
     edited.write_text("{not json")
     fb = llm.catalog()["google"]
-    assert fb["paid_only"] == ["gemini-3.1-pro-preview", "gemini-4-argon"]
+    assert fb["paid_only"] == ["gemini-3.1-pro-preview", "gemini-4-carbon"]
     assert llm.price_for("google", "gemini-2.5-pro", llm.catalog()) == (1.25, 10.0)
 
 
